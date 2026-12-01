@@ -9,6 +9,14 @@
     "imageUrl": "https://raw.githubusercontent.com/i3lackhawk/jellyfin-plugin-azureillusion/main/Jellyfin.Plugin.AzureIllusion/Assets/logo.png",
     "versions": [
       {
+        "checksum": "5288fa82e414ca5c1c7bcb6f13952d7c",
+        "changelog": "Kopia ASS z czcionkami dla lokalnego filmu lub odcinka, magazyn zatwierdzonych fontów oraz opcjonalna synchronizacja i uzupełnianie fontów w Jellyfin Web. Wydanie testowe dla Jellyfin 12.1.",
+        "targetAbi": "12.1.0.0",
+        "sourceUrl": "https://github.com/i3lackhawk/jellyfin-plugin-azureillusion/releases/download/candidate-0.7.11.0/AzureIllusion_0.7.11.0.zip",
+        "timestamp": "2026-12-01T09:32:05Z",
+        "version": "0.7.11.0"
+      },
+      {
         "checksum": "df3b8af10b2010253c2565626b188ba1",
         "changelog": "Czytelne nazwy grup na liście napisów w Jellyfin zamiast technicznych oznaczeń. Poprawka obejmuje także starsze pobrania, bez zmiany nazw plików i historii. Wydanie testowe dla Jellyfin 12.1.",
         "targetAbi": "12.1.0.0",
