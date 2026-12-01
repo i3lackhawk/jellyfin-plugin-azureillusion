@@ -48,21 +48,19 @@ jobs:
           }
 
       - name: Pobierz poprzedni manifest
-        shell: pwsh
-        run: |
-          $parts = $env:GITHUB_REPOSITORY.Split('/')
-          $url = "https://raw.githubusercontent.com/$($parts[0])/$($parts[1])/catalog/manifest.json"
-          try {
-            Invoke-WebRequest -Uri $url -OutFile ./previous-manifest.json -ErrorAction Stop
-          } catch {
-            [IO.File]::WriteAllText("$PWD/previous-manifest.json", "[]`n", [Text.UTF8Encoding]::new($false))
-          }
+        uses: actions/checkout@v4
+        with:
+          ref: catalog
+          path: catalog-publish
 
       - name: Wygeneruj i sprawdź katalog
         shell: pwsh
         run: |
           $parts = $env:GITHUB_REPOSITORY.Split('/')
-          ./update-manifest.ps1 -GitHubOwner $parts[0] -GitHubRepository $parts[1] -ExistingManifest ./previous-manifest.json
+          if (-not (Test-Path -LiteralPath './catalog-publish/manifest.json' -PathType Leaf)) {
+            throw "Nie znaleziono poprzedniego manifestu. Publikacja nie nadpisze katalogu."
+          }
+          ./update-manifest.ps1 -GitHubOwner $parts[0] -GitHubRepository $parts[1] -ExistingManifest ./catalog-publish/manifest.json
           ./test-repository.ps1
 
       - name: Opublikuj GitHub Release
@@ -86,15 +84,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          mkdir catalog-publish
           cp catalog-output/manifest.json catalog-publish/manifest.json
           cp catalog-output/repository-url.txt catalog-publish/repository-url.txt
           cd catalog-publish
-          git init
-          git checkout -b catalog
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add manifest.json repository-url.txt
+          if git diff --cached --quiet; then exit 0; fi
           git commit -m "Katalog Polskie Napisy Anime ${RELEASE_TAG}"
-          git remote add origin "https://github-actions:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
-          git push --force origin catalog
+          git push origin HEAD:refs/heads/catalog

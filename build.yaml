@@ -15,4 +15,4 @@ artifacts:
 - "Jellyfin.Plugin.AzureIllusion.dll"
 changelog: >
   Przygotowanie osobnej kopii ASS bezpośrednio z lokalnego filmu lub odcinka.
-  Wydanie testowe dla Jellyfin 12.1.
+  Pełne wydanie dla Jellyfin 12.1.

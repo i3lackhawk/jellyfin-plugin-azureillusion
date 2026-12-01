@@ -89,7 +89,7 @@ Więcej: [Bezpieczeństwo](SECURITY.md).
 - [Historia zmian](CHANGELOG.md)
 - [Poprawka ponownych pobrań i test na serwerze — 0.7.2.1](docs/DOWNLOAD_DEDUP_0.7.2.1.md)
 
-Wersja 0.7.11.0 jest dostępna w [kanale testowym](https://github.com/i3lackhawk/jellyfin-plugin-azureillusion/releases/tag/candidate-0.7.11.0).
+Wersja 0.7.11.0 jest dostępna jako [pełne wydanie dla Jellyfin 12.1](https://github.com/i3lackhawk/jellyfin-plugin-azureillusion/releases/tag/v0.7.11.0).
 Panel pozwala przygotować osobną kopię lokalnych napisów ASS z czcionkami. Automatyczna synchronizacja i dobieranie czcionek podczas odtwarzania wymagają [opcjonalnego klienta Jellyfin Web](web-live/README.md).
 
 Wersje 0.7.2.0 i 0.7.2.1 pozostają wydaniami testowymi. Nie oznaczamy ich jako stabilnych bez
