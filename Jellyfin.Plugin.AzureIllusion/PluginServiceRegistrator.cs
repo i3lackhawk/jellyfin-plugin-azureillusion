@@ -25,6 +25,7 @@ public sealed class PluginServiceRegistrator : IPluginServiceRegistrator
         serviceCollection.AddSingleton<Matching.AnimeMatchCache>();
         serviceCollection.AddSingleton<Matching.AniListResolver>();
         serviceCollection.AddSingleton<State.DownloadStateStore>();
+        serviceCollection.AddSingleton<Subtitles.FontFileCache>();
         serviceCollection.AddSingleton<State.TaskReportStore>();
         serviceCollection.AddSingleton<State.DiagnosticEventStore>();
         serviceCollection.AddSingleton<ScheduledTasks.UpdateDownloadedSubtitlesTask>();

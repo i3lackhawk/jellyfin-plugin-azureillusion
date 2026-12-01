@@ -58,7 +58,12 @@ public sealed record GroupItem(
     [property: JsonPropertyName("slug")] string Slug,
     [property: JsonPropertyName("name")] string Name,
     [property: JsonPropertyName("logoUrl")] string? LogoUrl,
-    [property: JsonPropertyName("status")] string Status);
+    [property: JsonPropertyName("status")] string Status,
+    [property: JsonPropertyName("progress")] IReadOnlyList<SubtitleGroupProgress>? Progress = null);
+
+public sealed record SubtitleGroupProgress(
+    [property: JsonPropertyName("translatedEpisodes")] int TranslatedEpisodes,
+    [property: JsonPropertyName("totalEpisodes")] int? TotalEpisodes);
 
 public sealed record LanguageItem(
     [property: JsonPropertyName("code")] string Code,
@@ -115,12 +120,55 @@ public sealed record SubtitleRelease(
     [property: JsonPropertyName("rating")] SubtitleRating Rating,
     [property: JsonPropertyName("downloads")] int Downloads,
     [property: JsonPropertyName("publishedAt")] DateTimeOffset PublishedAt,
-    [property: JsonPropertyName("downloadUrl")] string DownloadUrl);
+    [property: JsonPropertyName("downloadUrl")] string DownloadUrl,
+    [property: JsonPropertyName("release_variants")] IReadOnlyList<SubtitleEditionVariant>? ReleaseVariants = null,
+    [property: JsonPropertyName("edition_features")] SubtitleEditionFeatures? EditionFeatures = null,
+    [property: JsonPropertyName("author")] string? Translator = null,
+    [property: JsonPropertyName("video_match")] SubtitleVideoMatch? VideoMatch = null,
+    [property: JsonPropertyName("episodeNumbers")] IReadOnlyList<double>? EpisodeNumbers = null);
+
+public sealed record SubtitleEditionVariant(
+    [property: JsonPropertyName("source_family")] string? SourceFamily,
+    [property: JsonPropertyName("resolution")] string? Resolution,
+    [property: JsonPropertyName("release_group")] string? VideoReleaseGroup = null);
+
+public sealed record SubtitleEditionFeatures(
+    [property: JsonPropertyName("karaoke")] string? Karaoke,
+    [property: JsonPropertyName("contentScope")] string? ContentScope = null,
+    [property: JsonPropertyName("revisions")] IReadOnlyList<string>? Revisions = null);
+
+public sealed record SubtitleVideoMatch(
+    [property: JsonPropertyName("strength")] string Strength,
+    [property: JsonPropertyName("score")] int Score);
+
+public sealed record SubtitleFontReport(
+    [property: JsonPropertyName("releaseId")] string ReleaseId,
+    [property: JsonPropertyName("applicable")] bool Applicable,
+    [property: JsonPropertyName("complete")] bool Complete,
+    [property: JsonPropertyName("requirements")] IReadOnlyList<SubtitleFontRequirement> Requirements,
+    [property: JsonPropertyName("checksumSha256")] string? ChecksumSha256 = null,
+    [property: JsonPropertyName("checksumVerified")] bool ChecksumVerified = false,
+    [property: JsonPropertyName("format")] string? Format = null);
+
+public sealed record SubtitleFontRequirement(
+    [property: JsonPropertyName("family")] string Family,
+    [property: JsonPropertyName("weight")] int Weight,
+    [property: JsonPropertyName("italic")] bool Italic,
+    [property: JsonPropertyName("status")] string Status,
+    [property: JsonPropertyName("suggestedFont")] SubtitleFontSuggestion? SuggestedFont,
+    [property: JsonPropertyName("automaticDownload")] bool AutomaticDownload = false);
+
+public sealed record SubtitleFontSuggestion(
+    [property: JsonPropertyName("fileName")] string FileName,
+    [property: JsonPropertyName("source")] string Source,
+    [property: JsonPropertyName("requiresConfirmation")] bool RequiresConfirmation,
+    [property: JsonPropertyName("sha256")] string? Sha256 = null);
 
 /// <summary>Wynik wyszukania napisów.</summary>
 public sealed record SubtitleSearchResult(
     [property: JsonPropertyName("anime")] SubtitleAnime Anime,
-    [property: JsonPropertyName("releases")] IReadOnlyList<SubtitleRelease> Releases);
+    [property: JsonPropertyName("releases")] IReadOnlyList<SubtitleRelease> Releases,
+    [property: JsonPropertyName("alternatives")] IReadOnlyList<SubtitleRelease>? Alternatives = null);
 
 /// <summary>Stan bieżącej wersji wydania zwracany przez zapytanie zbiorcze.</summary>
 public sealed record SubtitleRevisionItem(
@@ -150,7 +198,10 @@ public sealed record SubtitleQuery(
     IReadOnlyList<string> Groups,
     bool VerifiedOnly,
     double MinimumRating,
-    int Limit);
+    int Limit,
+    string? SourceFamily = null,
+    string? Karaoke = null,
+    string? VideoFilename = null);
 
 /// <summary>Błąd klienta AzureIllusion.</summary>
 public sealed class AzureIllusionApiException : Exception

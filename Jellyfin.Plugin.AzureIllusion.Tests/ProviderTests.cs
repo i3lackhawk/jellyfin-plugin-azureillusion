@@ -95,6 +95,52 @@ public sealed class ProviderTests
         Assert.DoesNotContain("?", value, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void Editions_FilterByKnownFamilyAndNeverMixKaraokeIntoStandardResults()
+    {
+        var web = Release("web", 1) with { ReleaseVariants = [new("WEB", "1080p")] };
+        var bd = Release("bd", 1) with { ReleaseVariants = [new("BD", "720p"), new("WEB", "1080p")] };
+        var karaoke = bd with { Id = "karaoke", EditionFeatures = new("KARAOKE_ONLY") };
+        var legacy = Release("legacy", 1);
+        Assert.Equal(["bd"], AzureIllusionSubtitleProvider.FilterEditions([web, bd, karaoke, legacy], [], "BD").Select(x => x.Id));
+        Assert.Equal(["web", "bd", "legacy", "karaoke"], AzureIllusionSubtitleProvider
+            .FilterEditions([web, bd, karaoke, legacy], [karaoke, karaoke, web], null).Select(x => x.Id));
+        Assert.Contains("BD / WEB", AzureIllusionSubtitleProvider.BuildDisplayName(bd));
+        Assert.Contains("720p", AzureIllusionSubtitleProvider.BuildDisplayName(bd));
+        Assert.Contains("tylko karaoke", AzureIllusionSubtitleProvider.BuildDisplayName(karaoke));
+        Assert.DoesNotContain("BD", AzureIllusionSubtitleProvider.BuildDisplayName(legacy));
+    }
+
+    [Fact]
+    public void FontLookup_OnlyAdvertisedForManualAssResults()
+    {
+        var ass = Release("ass-id", 1);
+        Assert.Contains("ass-id", AzureIllusionSubtitleProvider.BuildComment(ass, true));
+        Assert.DoesNotContain("ass-id", AzureIllusionSubtitleProvider.BuildComment(ass, false));
+        Assert.DoesNotContain("ass-id", AzureIllusionSubtitleProvider.BuildComment(ass with { Format = "SRT" }, true));
+    }
+
+    [Theory]
+    [InlineData(@"D:\Private\Anime\[Judas] Show - 01.mkv", "[Judas] Show - 01.mkv")]
+    [InlineData("/mnt/private/Show - 01.mkv", "Show - 01.mkv")]
+    [InlineData("https://example.invalid/video.mkv?token=abc", null)]
+    [InlineData("/mnt/private/video.mkv?token=abc", null)]
+    public void VideoEditionQuery_UsesOnlySafeLocalBasename(string path, string? expected)
+        => Assert.Equal(expected, AzureIllusionSubtitleProvider.VideoFilenameForApi(path));
+
+    [Fact]
+    public void VideoEditions_PreferStrongAndNeverClaimTimingIsVerified()
+    {
+        var strong = Release("correct", 1) with { VideoMatch = new("STRONG", 100), Translator = "Tłumacz" };
+        var hint = Release("weak", 1) with { VideoMatch = new("HINT", 100) };
+        var conflict = Release("other", 1) with { VideoMatch = new("CONFLICT", 55) };
+        var none = Release("none", 1) with { VideoMatch = new("NONE", 0) };
+        Assert.Equal(["correct", "weak", "none", "other"],
+            AzureIllusionSubtitleProvider.OrderVideoEditions([conflict, hint, none, strong]).Select(r => r.Id));
+        Assert.Contains("czas niezweryfikowany", AzureIllusionSubtitleProvider.BuildComment(strong, true));
+        Assert.Contains("wybór tylko ręczny", AzureIllusionSubtitleProvider.BuildComment(conflict, true));
+    }
+
     private static Api.SubtitleRelease Release(string id, double season)
     {
         return new Api.SubtitleRelease(

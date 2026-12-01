@@ -26,7 +26,8 @@ internal static class ConfigurationEdits
             || updated.MaximumGroups < 0 || !double.IsFinite(updated.MinimumRating) || updated.MinimumRating is < 0 or > 10
             || updated.Languages is null || updated.Languages.Length == 0
             || updated.SelectedGroupSlugs is null || updated.IgnoredGroupSlugs is null || updated.PriorityGroupSlugs is null
-            || updated.SelectedLibraryPaths is null || !Enum.IsDefined(updated.GroupSelection) || !Enum.IsDefined(updated.ReleaseSelection))
+            || updated.SelectedLibraryPaths is null || !Enum.IsDefined(updated.GroupSelection) || !Enum.IsDefined(updated.ReleaseSelection)
+            || !Enum.IsDefined(updated.ReleaseSource))
             throw new InvalidDataException("Nieprawidłowe limity lub listy w konfiguracji.");
         using var mappings = JsonDocument.Parse(updated.ExternalIdMappingsJson);
         if (mappings.RootElement.ValueKind != JsonValueKind.Object) throw new InvalidDataException("Mapowanie musi być obiektem.");

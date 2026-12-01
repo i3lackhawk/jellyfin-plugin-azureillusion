@@ -145,7 +145,34 @@ public sealed class AzureIllusionApiClient
             values.Add(new("group", string.Join(',', query.Groups)));
         }
 
+        if (query.SourceFamily is not null) values.Add(new("source_family", query.SourceFamily));
+        if (query.Karaoke is not null) values.Add(new("karaoke", query.Karaoke));
+        if (query.VideoFilename is not null) values.Add(new("video_filename", query.VideoFilename));
         return await GetAsync<SubtitleSearchResult>(BuildPath("/api/public/v1/subtitles/search", values), cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<SubtitleFontReport> GetSubtitleFontsAsync(string releaseId, CancellationToken cancellationToken)
+    {
+        if (releaseId.Length is < 1 or > 200 || releaseId.Any(ch => !char.IsAsciiLetterOrDigit(ch) && ch is not '_' and not '-'))
+            throw new ArgumentException("Nieprawidłowy identyfikator wydania.", nameof(releaseId));
+
+        var report = await GetAsync<SubtitleFontReport>($"/api/public/v1/subtitles/{Uri.EscapeDataString(releaseId)}/fonts", cancellationToken).ConfigureAwait(false);
+        if (report.ReleaseId != releaseId || report.Requirements is null)
+            throw new AzureIllusionApiException("API zwróciło nieprawidłowy raport czcionek.");
+        return report;
+    }
+
+    internal async Task<byte[]> DownloadFontBundleForCopyAsync(string releaseId, CancellationToken token)
+    {
+        using var request = CreateRequest(HttpMethod.Get, $"/api/public/v1/subtitles/{Uri.EscapeDataString(releaseId)}/fonts/download?preview=1");
+        using var response = await SendWithRetryAsync(request, HttpCompletionOption.ResponseHeadersRead, token).ConfigureAwait(false);
+        if (!response.IsSuccessStatusCode) await ThrowApiErrorAsync(response, token).ConfigureAwait(false);
+        const int zippedLimit = 12 * 1024 * 1024;
+        if (response.Content.Headers.ContentLength > zippedLimit) throw new InvalidDataException("Paczka czcionek za duża do tego podglądu.");
+        await using var stream = await response.Content.ReadAsStreamAsync(token).ConfigureAwait(false);
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
+        timeout.CancelAfter(TimeSpan.FromSeconds(Math.Clamp(GetConfiguration().RequestTimeoutSeconds, 5, 120)));
+        return await Subtitles.AssFontCopy.ReadBoundedAsync(stream, zippedLimit, timeout.Token).ConfigureAwait(false);
     }
 
     /// <summary>Sprawdza wersje wielu wydań jednym żądaniem.</summary>

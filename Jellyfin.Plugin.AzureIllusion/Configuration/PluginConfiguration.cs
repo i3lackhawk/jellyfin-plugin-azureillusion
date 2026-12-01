@@ -20,6 +20,15 @@ public enum ReleaseSelectionMode
     BestOnly,
 }
 
+public enum ReleaseSourceMode
+{
+    Any,
+    BluRay,
+    Web,
+    Tv,
+    Dvd,
+}
+
 /// <summary>
 /// Konfiguracja wtyczki AzureIllusion.
 /// </summary>
@@ -106,6 +115,12 @@ public sealed class PluginConfiguration : BasePluginConfiguration
     public string[] SelectedLibraryPaths { get; set; }
 
     public ReleaseSelectionMode ReleaseSelection { get; set; }
+
+    public ReleaseSourceMode ReleaseSource { get; set; }
+
+    public bool ShowKaraokeOnlyInManualSearch { get; set; }
+
+    public bool RequireVideoEditionMatchForAutomaticDownloads { get; set; }
 
     /// <summary>Czy przy braku AniList ID próbować jednoznacznego tytułu i roku.</summary>
     public bool EnableExactTitleFallback { get; set; }

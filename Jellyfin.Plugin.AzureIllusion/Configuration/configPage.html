@@ -9,7 +9,60 @@
  <div class="checkboxContainer checkboxContainer-withDescription"><label><input is="emby-checkbox" type="checkbox" id="EnableSubtitleUpdates"><span>Aktualizuj napisy pobrane przez wtyczkę</span></label><div class="fieldDescription">Sprawdza, czy na stronie pojawiła się nowa wersja pobranych napisów. Nie nadpisuje plików zmienionych ręcznie. Jeśli napisy znikną ze strony, lokalny plik pozostaje na miejscu.</div></div>
  <div class="checkboxContainer checkboxContainer-withDescription"><label><input is="emby-checkbox" type="checkbox" id="EnableDiagnosticLogging"><span>Szczegółowe logi diagnostyczne</span></label><div class="fieldDescription">Włącz, gdy szukasz przyczyny problemu. Więcej szczegółów znajdziesz wtedy w logach Jellyfin, bez klucza API i parametrów zapytań. Po sprawdzeniu możesz wyłączyć tę opcję.</div></div>
  <div class="inputContainer"><label class="inputLabel">Biblioteki</label><button is="emby-button" type="button" class="raised button-alt" id="SelectAllLibraries">Wszystkie biblioteki</button><div id="LibraryOptions"></div><div class="fieldDescription">Wybierz biblioteki, dla których chcesz pobierać napisy. Brak wyboru oznacza wszystkie biblioteki. O miejscu zapisu decyduje Jellyfin: obok wideo lub w katalogu metadanych, zależnie od ustawień i uprawnień.</div></div>
- <div class="selectContainer"><label class="selectLabel" for="ReleaseSelection">Liczba wersji</label><select is="emby-select" id="ReleaseSelection"><option value="0">Wszystkie wersje</option><option value="1">Tylko jedna wersja (najlepsza)</option></select></div>
+ <div class="selectContainer"><label class="selectLabel" for="ReleaseSelection">Liczba wersji w automatycznym pobieraniu</label><select is="emby-select" id="ReleaseSelection"><option value="0">Wszystkie wersje</option><option value="1">Tylko jedna wersja (najlepsza)</option></select></div>
+ <div class="selectContainer"><label class="selectLabel" for="ReleaseSource">Źródło wideo</label><select is="emby-select" id="ReleaseSource"><option value="0">Wszystkie, także nieustalone</option><option value="1">Blu-ray (BD)</option><option value="2">WEB</option><option value="3">TV</option><option value="4">DVD</option></select><div class="fieldDescription">Filtr dotyczy wyszukiwania ręcznego i automatycznego. Źródło opisuje wydanie; nie potwierdza synchronizacji z Twoim plikiem.</div></div>
+ <div class="checkboxContainer checkboxContainer-withDescription"><label><input is="emby-checkbox" type="checkbox" id="RequireVideoEditionMatchForAutomaticDownloads"><span>Pobieraj automatycznie tylko wydania dopasowane do pliku wideo</span></label><div class="fieldDescription">Wysyła tylko nazwę pliku, bez folderów. Sama zgodność źródła lub rozdzielczości nie wystarczy. Ręczne wyszukiwanie pokazuje także alternatywy; dopasowanie nie potwierdza czasu.</div></div>
+ <div class="checkboxContainer checkboxContainer-withDescription"><label><input is="emby-checkbox" type="checkbox" id="ShowKaraokeOnlyInManualSearch"><span>Pokaż wydania zawierające tylko karaoke w wynikach ręcznych</span></label><div class="fieldDescription">Wydania bez dialogów nie trafią do automatycznego pobierania na podstawie tej opcji.</div></div>
+ <details class="inputContainer"><summary>Czcionki ASS i kopia dla aplikacji Jellyfin</summary>
+  <div class="inputContainer">
+   <label class="inputLabel" for="SubtitleFontMediaId">Film lub odcinek z biblioteki</label>
+   <input is="emby-input" id="SubtitleFontMediaId" type="text" maxlength="1024" placeholder="Wklej link ze szczegółów Jellyfin lub ID" autocomplete="off">
+   <button is="emby-button" type="button" class="raised button-alt" id="SubtitleFontMediaButton">Wczytaj lokalne napisy ASS</button>
+   <label class="inputLabel" for="SubtitleFontLocalTrack">Pobrana ścieżka napisów</label><select is="emby-select" id="SubtitleFontLocalTrack" disabled></select>
+   <p class="fieldDescription">Lista obejmuje niezmienione napisy pobrane przez wtyczkę. Kopię możesz samodzielnie umieścić obok filmu i odświeżyć bibliotekę. To nie zastępuje oryginalnej ścieżki.</p>
+   <p id="SubtitleFontMediaStatus" role="status"></p>
+  </div>
+  <div class="inputContainer">
+   <label class="inputLabel" for="SubtitleFontReleaseId">ID wydania napisów</label>
+   <input is="emby-input" id="SubtitleFontReleaseId" type="text" maxlength="200" autocomplete="off">
+   <p class="fieldDescription">Jeśli nie wybierasz lokalnych napisów, wpisz ID z komentarza w wynikach wyszukiwania. Sam podgląd nie pobiera czcionek.</p>
+   <button is="emby-button" type="button" class="raised button-alt" id="SubtitleFontsButton">Pokaż czcionki</button>
+   <p id="SubtitleFontsStatus" role="status"></p><ul id="SubtitleFontsList"></ul>
+   <div id="SubtitleFontCopyControls" hidden>
+    <label><input id="SubtitleFontRights" type="checkbox"> Mam zgodę na osadzenie zaznaczonych czcionek</label>
+    <p class="fieldDescription">Wtyczka przygotuje osobny plik ASS do pobrania. Aplikacja musi obsługiwać czcionki osadzone w ASS.</p>
+    <button is="emby-button" type="button" class="raised button-alt" id="SubtitleFontCopyButton">Pobierz kopię z czcionkami</button><p id="SubtitleFontCopyStatus" role="status"></p>
+   </div>
+  </div>
+ </details>
+ <details class="inputContainer">
+  <summary>Opcje odtwarzania na żywo (Jellyfin Web)</summary>
+  <p class="fieldDescription">Pilotaż działa wyłącznie w zbudowanym kliencie Web z dodatkiem AzureIllusion. Ustawienia obowiązują w tej przeglądarce; w zwykłym Jellyfin Web nie zmienią odtwarzania.</p>
+  <label><input id="LiveTimingEnabled" type="checkbox"> Automatycznie przesuń dopasowane napisy podczas seansu</label><br>
+  <label><input id="LiveFontsEnabled" type="checkbox"> Doładuj zatwierdzone czcionki ASS podczas seansu</label>
+ </details>
+ <details class="inputContainer">
+  <summary>Sprawdź i popraw czas napisów</summary>
+  <p class="fieldDescription">Pliki są analizowane przez Twój serwer Jellyfin. Wybierz napisy ASS/SRT w UTF-8 (do 5 MiB). Jako odniesienie możesz podać sprawdzone napisy z tego samego wideo, o zbliżonym tekście dialogów.</p>
+  <div class="inputContainer"><label class="inputLabel" for="TimingSubtitle">Napisy do korekty</label><input id="TimingSubtitle" type="file" accept=".ass,.srt"></div>
+  <div class="inputContainer"><label class="inputLabel" for="TimingReference">Napisy referencyjne (opcjonalne)</label><input id="TimingReference" type="file" accept=".ass,.srt"></div>
+  <div class="inputContainer"><label class="inputLabel" for="TimingOffset">Przesunięcie w milisekundach, np. +850 opóźnia napisy</label><input is="emby-input" id="TimingOffset" type="number" step="1" min="-120000" max="120000" value="0"></div>
+  <div style="display:flex;gap:.6em;flex-wrap:wrap">
+   <button is="emby-button" type="button" class="raised button-alt" id="TimingAnalyze">Sprawdź z odniesieniem</button>
+   <button is="emby-button" type="button" class="raised button-alt" id="TimingPreview">Pokaż korektę</button>
+   <button is="emby-button" type="button" class="raised button-alt" id="TimingCopy" disabled>Pobierz kopię po podglądzie</button>
+  </div>
+  <p id="TimingStatus" role="status"></p><ul id="TimingSamples"></ul>
+  <div class="inputContainer">
+   <h4>Porównaj ze ścieżką wbudowaną w wideo (test)</h4>
+   <p class="fieldDescription">Skopiuj ID filmu albo link do szczegółów w Jellyfin. Wybierz napisy tekstowe z podobnymi dialogami lub trzy fragmenty ścieżki audio. Muzyka i efekty mogą utrudnić analizę dźwięku.</p>
+   <label class="inputLabel" for="TimingMediaId">ID filmu lub odcinka / link z Jellyfin</label><input is="emby-input" id="TimingMediaId" type="text" maxlength="1024" autocomplete="off">
+   <button is="emby-button" type="button" class="raised button-alt" id="TimingLoadAudio">Wczytaj ścieżki wideo</button>
+   <label class="inputLabel" for="TimingAudioTrack">Ścieżka odniesienia</label><select is="emby-select" id="TimingAudioTrack" disabled></select>
+   <button is="emby-button" type="button" class="raised button-alt" id="TimingAnalyzeAudio" disabled>Porównaj z wybraną ścieżką</button>
+   <p id="TimingAudioStatus" role="status"></p><ul id="TimingAudioSamples"></ul>
+  </div>
+ </details>
  <div class="selectContainer"><label class="selectLabel" for="GroupSelection">Grupy tłumaczeniowe</label><select is="emby-select" id="GroupSelection"><option value="0">Wszystkie grupy (również dodane w przyszłości)</option><option value="1">Tylko wybrane grupy</option></select><div class="fieldDescription">Możesz korzystać ze wszystkich grup albo ograniczyć pobieranie do wybranych poniżej.</div></div>
  <details id="GroupPicker" class="inputContainer" style="display:none">
   <summary style="cursor:pointer;padding:.8em 0"><strong>Wybierz grupy</strong> — <span id="GroupSelectionSummary">nie wybrano</span></summary>
@@ -64,6 +117,182 @@
 <script>(function(){
  const id='83ff339c-b48b-4a86-a30f-259ed08c7f45',page=document.querySelector('#PolskieNapisyAnimeConfigPage'),form=page.querySelector('form');let groups=[],ignoredGroups=[],priorityGroups=[],paths=[],groupItems=[],groupsLoaded=false,diagnosticEvents=[],diagnosticShown=30,groupStateReady=false,groupSaveTimer=null,groupSaveSequence=0;
  const endpoint=p=>ApiClient.getUrl('Plugins/PolskieNapisyAnime/'+p);
+ const authorization=()=>{const token=ApiClient.accessToken();if(typeof token!=='string'||!/^[A-Za-z0-9._~-]+$/.test(token))throw new Error('Zaloguj się ponownie w Jellyfin.');return 'MediaBrowser Token="'+token+'"';};
+ for(const [id,key] of [['LiveTimingEnabled','azureillusion.liveTiming'],['LiveFontsEnabled','azureillusion.liveFonts']]){
+  const control=page.querySelector('#'+id);try{control.checked=localStorage.getItem(key)==='1'}catch{}
+  control.onchange=()=>{try{localStorage.setItem(key,control.checked?'1':'0')}catch{}};
+ }
+ let timingPreview=null,timingBusy=false;
+ const timingInput=page.querySelector('#TimingSubtitle'),timingRef=page.querySelector('#TimingReference'),timingOffset=page.querySelector('#TimingOffset'),timingCopy=page.querySelector('#TimingCopy');
+ const resetTiming=()=>{timingPreview=null;timingCopy.disabled=true;page.querySelector('#TimingSamples').replaceChildren();page.querySelector('#TimingStatus').textContent=''};
+ for(const field of [timingInput,timingRef,timingOffset])field.addEventListener('input',resetTiming);
+ const timingValue=()=>timingOffset.value!==''?Number(timingOffset.value):NaN;
+ const timeLabel=ms=>{const whole=Math.floor(ms/1000);return `${Math.floor(whole/60)}:${String(whole%60).padStart(2,'0')}.${String(ms%1000).padStart(3,'0')}`};
+ async function requestTiming(mode){
+  if(timingBusy)return;
+  const status=page.querySelector('#TimingStatus'),samples=page.querySelector('#TimingSamples');
+  const input=timingInput.files[0],reference=timingRef.files[0],offset=timingValue();
+  if(!input||input.size>5*1024*1024||(mode==='analyze'&&(!reference||reference.size>5*1024*1024))||
+   (mode!=='analyze'&&(!Number.isInteger(offset)||Math.abs(offset)>120000))){status.textContent='Wybierz plik do 5 MiB i podaj odniesienie lub poprawne przesunięcie.';return}
+  if(mode==='copy'&&(timingPreview?.file!==input||timingPreview?.offset!==offset))return;
+  timingBusy=true;timingCopy.disabled=true;
+  if(mode!=='copy'){timingPreview=null;samples.replaceChildren()}
+  status.textContent='Przetwarzanie…';
+  const form=new FormData();form.append('subtitle',input);form.append('mode',mode);
+  if(mode==='analyze')form.append('reference',reference);else form.append('offsetMs',String(offset));
+  try{
+   const response=await fetch(endpoint('subtitle-timing'),{method:'POST',headers:{Authorization:authorization()},body:form});
+   if(timingInput.files[0]!==input||timingValue()!==offset&&!(Number.isNaN(timingValue())&&Number.isNaN(offset))||mode==='analyze'&&timingRef.files[0]!==reference)return;
+   if(!response.ok){const error=await response.json().catch(()=>({}));status.textContent=error.message??'Nie udało się sprawdzić synchronizacji.';return}
+   if(mode==='copy'){
+    const url=URL.createObjectURL(await response.blob()),link=document.createElement('a');link.href=url;link.download=/\.ass$/i.test(input.name)?'napisy-z-korekta.ass':'napisy-z-korekta.srt';document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+    status.textContent='Pobrano kopię. Oryginał nie został zmieniony.';return;
+   }
+   const result=await response.json();
+   if(mode==='analyze'){
+    const code=result.status??result.Status,suggested=result.suggestedOffsetMs??result.SuggestedOffsetMs,anchors=result.anchors??result.Anchors;
+    const labels={CONSTANT_SHIFT:'Wykryto prawdopodobne stałe przesunięcie.',ALREADY_ALIGNED:'Nie wykryto istotnego przesunięcia.',POSSIBLE_DRIFT:'Możliwe różne tempo. Nie stosuję automatycznej zmiany.',DIFFERENT_EDIT:'Możliwy inny montaż. Nie proponuję wspólnego przesunięcia.',INSUFFICIENT:'Za mało zgodnych dialogów.',OUT_OF_RANGE:'Przesunięcie poza bezpiecznym zakresem.'};
+    status.textContent=(labels[code]??'Nie rozpoznano wyniku.')+' Zgodne kwestie: '+anchors+'.';
+    if(Number.isInteger(suggested)){timingOffset.value=String(suggested);status.textContent+=' Sprawdź propozycję: '+suggested+' ms.'}
+   }else{
+    const applied=result.appliedOffsetMs??result.AppliedOffsetMs,cues=result.cueCount??result.CueCount;
+    status.textContent='Podgląd: '+applied+' ms · '+cues+' kwestii.';
+    if(applied!==0)timingPreview={file:input,offset};
+   }
+   for(const sample of result.samples??result.Samples??[]){const node=document.createElement('li');node.textContent=(sample.position??sample.Position)+': '+timeLabel(sample.originalMs??sample.OriginalMs)+' → '+timeLabel(sample.adjustedMs??sample.AdjustedMs);samples.append(node)}
+  }catch(e){status.textContent='Nie udało się sprawdzić synchronizacji.'}
+  finally{timingBusy=false;timingCopy.disabled=!timingPreview}
+ }
+ page.querySelector('#TimingAnalyze').onclick=()=>requestTiming('analyze');
+ page.querySelector('#TimingPreview').onclick=()=>requestTiming('preview');
+ timingCopy.onclick=()=>requestTiming('copy');
+ const timingMedia=page.querySelector('#TimingMediaId'),timingTrack=page.querySelector('#TimingAudioTrack'),audioAnalyze=page.querySelector('#TimingAnalyzeAudio'),audioStatus=page.querySelector('#TimingAudioStatus'),audioSamples=page.querySelector('#TimingAudioSamples');
+ let audioItem=null;
+ function parseMediaId(value){
+  const raw=value.trim(),match=raw.match(/(?:[?&])id=([0-9a-f-]{32,36})(?=[&#]|$)/i),id=match?.[1]??raw;
+  return /^(?:[0-9a-f]{32}|[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12})$/i.test(id)?id:null;
+ }
+ const parseTimingMedia=()=>parseMediaId(timingMedia.value);
+ function resetAudioItem(){audioItem=null;timingTrack.replaceChildren();timingTrack.disabled=audioAnalyze.disabled=true;audioStatus.textContent='';audioSamples.replaceChildren()}
+ timingMedia.addEventListener('input',resetAudioItem);
+ for(const field of [timingInput,timingTrack])field.addEventListener('input',()=>{audioSamples.replaceChildren();audioStatus.textContent=''});
+ page.querySelector('#TimingLoadAudio').onclick=async()=>{
+  resetAudioItem();const id=parseTimingMedia();
+  if(!id){audioStatus.textContent='Podaj poprawny identyfikator lub link ze szczegółów Jellyfin.';return}
+  const button=page.querySelector('#TimingLoadAudio');button.disabled=true;audioStatus.textContent='Odczyt ścieżek…';
+  try{
+   const data=await ApiClient.ajax({type:'GET',url:endpoint('subtitle-timing/audio-tracks')+'?mediaId='+encodeURIComponent(id),dataType:'json',cache:false});
+   if(parseTimingMedia()!==id)return;
+   const tracks=data.tracks??data.Tracks??[],textTracks=data.subtitleTracks??data.SubtitleTracks??[];
+   timingTrack.append(new Option('Wybierz ścieżkę odniesienia',''));
+   for(const [type,label,items] of [['text','Napisy',textTracks],['audio','Audio',tracks]])for(const track of items){
+    const index=track.index??track.Index,lang=track.language??track.Language,title=track.title??track.Title;
+    timingTrack.append(new Option(label+' #'+index+(lang?' · '+lang:'')+(title?' · '+title:''),type+':'+index));
+   }
+   const total=tracks.length+textTracks.length;
+   audioStatus.textContent=total?(data.title??data.Title??'Wideo')+': wybierz ścieżkę odniesienia.':'Nie znaleziono wewnętrznych napisów tekstowych ani ścieżki audio.';
+   if(total){audioItem=id;timingTrack.disabled=audioAnalyze.disabled=false}
+  }catch(e){if(parseTimingMedia()===id)audioStatus.textContent='Nie znaleziono lokalnego wideo albo nie udało się odczytać ścieżek.'}
+  finally{button.disabled=false}
+ };
+ audioAnalyze.onclick=async()=>{
+  const input=timingInput.files[0],item=audioItem,track=timingTrack.value;
+  if(!item||!input||input.size>5*1024*1024||!/^(?:audio|text):\d+$/.test(track)){audioStatus.textContent='Wybierz plik napisów i ścieżkę odniesienia.';return}
+  const [type,index]=track.split(':');
+  audioAnalyze.disabled=true;audioSamples.replaceChildren();audioStatus.textContent=type==='text'?'Porównanie dialogów…':'Porównanie trzech fragmentów…';
+  const form=new FormData();form.append('subtitle',input);form.append('mediaId',item);form.append('streamIndex',index);form.append('referenceType',type);
+  const same=()=>audioItem===item&&timingInput.files[0]===input&&timingTrack.value===track;
+  try{
+   const response=await fetch(endpoint('subtitle-timing/audio'),{method:'POST',headers:{Authorization:authorization()},body:form});
+   const result=await response.json().catch(()=>({}));if(!same())return;
+   if(!response.ok){audioStatus.textContent=result.message??'Nie udało się sprawdzić ścieżki audio.';return}
+   const state=result.status??result.Status,suggestion=result.suggestedOffsetMs??result.SuggestedOffsetMs;
+   const labels={TEXT_TIMELINE_CONSTANT_SHIFT:'Rozkład kwestii wskazuje możliwe przesunięcie mimo innego tekstu. Zweryfikuj ręcznie.',TEXT_TIMELINE_ALREADY_ALIGNED:'Wzorzec czasów nie wskazuje istotnego przesunięcia.',TEXT_TIMELINE_INCONSISTENT:'Czasy różnią się między fragmentami. Korekty nie wybrano.',TEXT_TIMELINE_INSUFFICIENT:'Brak pewnego dopasowania dialogów lub ich czasów. Spróbuj audio.',AUDIO_CONSTANT_SHIFT:'Wykryto prawdopodobne stałe przesunięcie.',AUDIO_ALREADY_ALIGNED:'Nie wykryto istotnego przesunięcia.',AUDIO_INCONSISTENT:'Fragmenty dały różne wyniki. Możliwe inne tempo lub montaż.',AUDIO_INSUFFICIENT:'Za mało jednoznacznych fragmentów. Sprawdź inną ścieżkę lub napisy referencyjne.',CONSTANT_SHIFT:'Zgodne dialogi wskazują stałe przesunięcie.',ALREADY_ALIGNED:'Nie wykryto istotnego przesunięcia.',POSSIBLE_DRIFT:'Możliwe różne tempo. Korekty nie wybrano.',DIFFERENT_EDIT:'Możliwy inny montaż. Korekty nie wybrano.',INSUFFICIENT:'Za mało zgodnych dialogów. Możesz wybrać inne napisy lub audio.',OUT_OF_RANGE:'Przesunięcie poza bezpiecznym zakresem.'};
+   audioStatus.textContent=labels[state]??'Nie rozpoznano wyniku.';
+   if(Number.isInteger(suggestion)){resetTiming();timingOffset.value=String(suggestion);audioStatus.textContent+=' Sprawdź propozycję: '+suggestion+' ms.'}
+   for(const sample of result.windows??result.Windows??[]){const node=document.createElement('li'),ms=sample.offsetMs??sample.OffsetMs;node.textContent=(sample.position??sample.Position)+' ('+timeLabel(sample.beginMs??sample.BeginMs)+'): '+(ms==null?'brak wyniku':ms+' ms');audioSamples.append(node)}
+   for(const sample of result.samples??result.Samples??[]){const node=document.createElement('li');node.textContent=(sample.position??sample.Position)+': '+timeLabel(sample.originalMs??sample.OriginalMs)+' → '+timeLabel(sample.adjustedMs??sample.AdjustedMs);audioSamples.append(node)}
+  }catch(e){if(same())audioStatus.textContent='Nie udało się sprawdzić ścieżki audio.'}
+  finally{audioAnalyze.disabled=!audioItem}
+ };
+ let fontReportId=null,fontChoice=null,fontChoices=new Map(),fontRequest=0,fontMediaRequest=0;
+ const copyControls=page.querySelector('#SubtitleFontCopyControls');
+ const fontRelease=page.querySelector('#SubtitleFontReleaseId'),fontMedia=page.querySelector('#SubtitleFontMediaId'),
+  fontTrack=page.querySelector('#SubtitleFontLocalTrack'),fontMediaStatus=page.querySelector('#SubtitleFontMediaStatus');
+ function resetFontReport(){fontRequest++;fontReportId=null;copyControls.hidden=true;page.querySelector('#SubtitleFontsList').replaceChildren();page.querySelector('#SubtitleFontsStatus').textContent=''}
+ function clearFontChoice(){if(fontChoice)fontRelease.value='';fontChoice=null;resetFontReport()}
+ function resetFontMedia(){fontMediaRequest++;clearFontChoice();fontChoices.clear();fontTrack.replaceChildren();fontTrack.disabled=true;fontMediaStatus.textContent=''}
+ fontRelease.oninput=()=>{fontChoice=null;fontTrack.value='';resetFontReport()};
+ fontMedia.oninput=resetFontMedia;
+ fontTrack.onchange=()=>{
+  resetFontReport();fontChoice=fontChoices.get(fontTrack.value)??null;fontRelease.value=fontChoice?.releaseId??'';
+  fontMediaStatus.textContent=fontChoice?'Nazwa kopii: '+fontChoice.copyFileName:'Wybierz lokalną ścieżkę ASS.';
+ };
+ page.querySelector('#SubtitleFontMediaButton').onclick=async()=>{
+  resetFontMedia();const id=parseMediaId(fontMedia.value),request=fontMediaRequest;
+  if(!id){fontMediaStatus.textContent='Wpisz poprawny link lub ID filmu albo odcinka.';return}
+  const button=page.querySelector('#SubtitleFontMediaButton');button.disabled=true;fontMediaStatus.textContent='Odczyt lokalnych napisów…';
+  try{
+   const data=await ApiClient.ajax({type:'GET',url:endpoint('subtitle-fonts/local')+'?mediaId='+encodeURIComponent(id),dataType:'json',cache:false});
+   if(request!==fontMediaRequest)return;
+   const tracks=data.tracks??data.Tracks??[];
+   fontTrack.add(new Option('Wybierz lokalną ścieżkę ASS',''));
+   for(const t of tracks){
+    const choice={mediaId:id,subtitleIndex:t.index??t.Index,releaseId:t.releaseId??t.ReleaseId,copyFileName:t.copyFileName??t.CopyFileName};
+    fontChoices.set(String(choice.subtitleIndex),choice);
+    fontTrack.add(new Option([t.groupName??t.GroupName,t.language??t.Language,t.fileName??t.FileName].filter(Boolean).join(' · '),String(choice.subtitleIndex)));
+   }
+   fontTrack.disabled=!tracks.length;
+   fontMediaStatus.textContent=tracks.length?'Znalezione lokalne ścieżki: '+tracks.length+(data.limited??data.Limited?' (lista ograniczona)':'')
+      :'Brak niezmienionych napisów ASS pobranych przez wtyczkę dla tego filmu.';
+  }catch{if(request===fontMediaRequest)fontMediaStatus.textContent='Nie udało się odczytać lokalnych ścieżek ASS.'}
+  finally{button.disabled=false}
+ };
+ page.querySelector('#SubtitleFontsButton').onclick=async()=>{
+  const button=page.querySelector('#SubtitleFontsButton'),status=page.querySelector('#SubtitleFontsStatus'),list=page.querySelector('#SubtitleFontsList');
+  resetFontReport();const id=fontRelease.value.trim(),request=fontRequest;
+  page.querySelector('#SubtitleFontRights').checked=false;page.querySelector('#SubtitleFontCopyStatus').textContent='';
+  if(!/^[a-zA-Z0-9_-]{1,200}$/.test(id)){status.textContent='Wpisz poprawny identyfikator wydania napisów.';return}
+  button.disabled=true;status.textContent='Sprawdzanie…';
+  try{
+   const report=await ApiClient.ajax({type:'GET',url:endpoint('subtitle-fonts')+'?releaseId='+encodeURIComponent(id),dataType:'json',cache:false});
+   if(fontRequest!==request||fontRelease.value.trim()!==id)return;
+   const items=report.requirements??report.Requirements??[],applicable=report.applicable??report.Applicable,complete=report.complete??report.Complete;
+   const canCopy=applicable&&complete&&(report.checksumVerified??report.ChecksumVerified)&&(report.format??report.Format)==='ASS';
+   const availableHashes=new Set();
+   const labels={MATCHED:'Znaleziono pasującą odmianę',STYLE_MISMATCH:'Inna odmiana',AMBIGUOUS:'Kilka możliwych plików',MISSING:'Nie znaleziono w katalogu'};
+   status.textContent=!applicable?'Ten format nie deklaruje czcionek ASS/SSA.':(`Czcionki użyte w napisach: ${items.length}.`+(!complete?' Wynik analizy może być niepełny.':''));
+   for(const font of items){
+    const row=document.createElement('li'),suggestion=font.suggestedFont??font.SuggestedFont,state=font.status??font.Status,key=font.family??font.Family;
+    row.textContent=key+' · '+(font.weight??font.Weight)+((font.italic??font.Italic)?' · kursywa':'')+' — '+(labels[state]??'Nieustalone');
+    if(suggestion){const source=(suggestion.source??suggestion.Source)==='ANIME_GROUP'?'czcionki anime i grupy':'biblioteka';row.textContent+=' · '+(suggestion.fileName??suggestion.FileName)+' ('+source+((suggestion.requiresConfirmation??suggestion.RequiresConfirmation)?', wymaga sprawdzenia':'')+')'}
+    const hash=suggestion?.sha256??suggestion?.Sha256;
+    if(canCopy&&state==='MATCHED'&&(font.automaticDownload??font.AutomaticDownload)&&!(suggestion?.requiresConfirmation??suggestion?.RequiresConfirmation)&&/^[a-f0-9]{64}$/i.test(hash??'')&&!availableHashes.has(hash)){
+     availableHashes.add(hash);const check=document.createElement('input');check.type='checkbox';check.className='approvedAssFont';check.value=hash;check.setAttribute('aria-label','Zaznacz czcionkę '+key);row.prepend(check,' ');
+    }
+    list.append(row);
+   }
+   if(availableHashes.size){fontReportId=id;copyControls.hidden=false}
+  }catch(e){if(fontRequest===request)status.textContent='Nie udało się odczytać wymagań czcionek. Sprawdź ID i połączenie z API.'}
+  finally{button.disabled=false}
+ };
+ page.querySelector('#SubtitleFontCopyButton').onclick=async()=>{
+  const button=page.querySelector('#SubtitleFontCopyButton'),status=page.querySelector('#SubtitleFontCopyStatus');
+  const approvedFontHashes=Array.from(page.querySelectorAll('.approvedAssFont:checked'),x=>x.value);
+  if(!fontReportId||!page.querySelector('#SubtitleFontRights').checked||!approvedFontHashes.length||approvedFontHashes.length>8){status.textContent='Wybierz od 1 do 8 czcionek i potwierdź zgodę na osadzanie.';return}
+  const request=fontRequest,context=fontChoice;
+  button.disabled=true;status.textContent='Przygotowywanie kopii…';
+  try{
+   const response=await fetch(endpoint('subtitle-fonts/copy'),{method:'POST',headers:{'Content-Type':'application/json',Authorization:authorization()},body:JSON.stringify({releaseId:fontReportId,approvedFontHashes,mediaId:context?.mediaId,subtitleIndex:context?.subtitleIndex})});
+   if(request!==fontRequest)return;
+   if(!response.ok){const error=await response.json().catch(()=>({}));status.textContent=error.message??'Nie udało się przygotować kopii.';return}
+   const file=await response.blob();
+   if(request!==fontRequest)return;
+   const url=URL.createObjectURL(file),link=document.createElement('a');link.href=url;link.download=decodeURIComponent(response.headers.get('x-azureillusion-copy-filename')??'napisy-z-czcionkami.ass');document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+   status.textContent='Pobrano kopię ASS. Oryginał pozostał bez zmian.';
+  }catch(e){if(request===fontRequest)status.textContent='Nie udało się przygotować kopii.'}
+  finally{button.disabled=false}
+ };
  const stageLabels={idle:'Brak uruchomionego zadania',waiting:'Oczekuje na zakończenie poprzedniego zadania',download:'Pobieranie brakujących wydań',update:'Sprawdzanie aktualizacji'};
  const resultLabels={completed:'Ukończono',partial:'Częściowo ukończono',cancelled:'Anulowano',failed:'Błąd','completed-with-errors':'Ukończono z błędami',disabled:'Wyłączono','skipped-busy':'Pominięto — zadanie zajęte'};
  async function refreshRunHistory(includeHistory=true){try{
@@ -139,7 +368,9 @@
      page.querySelector('#ApiKey').value=c.ApiKey||'';
      for(const key of ['EnableAutomaticSearch','EnableSubtitleUpdates','EnableExactTitleFallback','KeepPreviousSubtitleBackup'])page.querySelector('#'+key).checked=c[key]!==false;
      for(const key of ['EnableDiagnosticLogging','VerifiedOnly'])page.querySelector('#'+key).checked=c[key]===true;
-     for(const [key,fallback] of Object.entries({ReleaseSelection:0,GroupSelection:0,MaximumGroups:0,MinimumRating:0,MinimumFreeSpaceMegabytes:512,RequestTimeoutSeconds:30}))page.querySelector('#'+key).value=String(c[key]??fallback);
+     for(const [key,fallback] of Object.entries({ReleaseSelection:0,ReleaseSource:0,GroupSelection:0,MaximumGroups:0,MinimumRating:0,MinimumFreeSpaceMegabytes:512,RequestTimeoutSeconds:30}))page.querySelector('#'+key).value=String(c[key]??fallback);
+     page.querySelector('#ShowKaraokeOnlyInManualSearch').checked=c.ShowKaraokeOnlyInManualSearch===true;
+     page.querySelector('#RequireVideoEditionMatchForAutomaticDownloads').checked=c.RequireVideoEditionMatchForAutomaticDownloads===true;
      groups=normalizeSlugs(c.SelectedGroupSlugs||[]);ignoredGroups=normalizeSlugs(c.IgnoredGroupSlugs||[]);priorityGroups=normalizeSlugs(c.PriorityGroupSlugs||[]);paths=c.SelectedLibraryPaths||[];
      page.querySelector('#ExternalIdMappingsJson').value=c.ExternalIdMappingsJson||'{}';
      renderGroups();renderIgnoredGroups();renderPriorityGroups();syncGroupMode();await libraries();await refreshLanguages((c.Languages||['pl']).map(x=>x.toLowerCase()));
@@ -150,5 +381,5 @@
  page.querySelector('#RefreshDiagnostics').onclick=refreshDiagnostics;page.querySelector('#DiagnosticCodeFilter').onchange=()=>{diagnosticShown=30;renderDiagnosticEvents()};page.querySelector('#DiagnosticSearch').oninput=()=>{diagnosticShown=30;renderDiagnosticEvents()};page.querySelector('#ShowMoreDiagnostics').onclick=()=>{diagnosticShown+=50;renderDiagnosticEvents()};
  page.querySelector('#GroupSelection').onchange=syncGroupMode;page.querySelector('#DownloadTaskReport').onclick=()=>downloadTaskReport('download-missing');page.querySelector('#SimulationTaskReport').onclick=()=>downloadTaskReport('simulate-missing');page.querySelector('#UpdateTaskReport').onclick=()=>downloadTaskReport('update-downloaded');page.querySelector('#PriorityGroupPicker').ontoggle=()=>{if(page.querySelector('#PriorityGroupPicker').open&&!groupsLoaded)refreshGroups()};page.querySelector('#PriorityGroupSearch').oninput=filterPriorityGroups;page.querySelector('#ClearPriorityGroups').onclick=()=>{priorityGroups=[];renderPriorityGroups();queueGroupSave()};page.querySelector('#RefreshPriorityGroups').onclick=refreshGroups;page.querySelector('#IgnoredGroupPicker').ontoggle=()=>{if(page.querySelector('#IgnoredGroupPicker').open&&!groupsLoaded)refreshGroups()};page.querySelector('#IgnoredGroupSearch').oninput=filterIgnoredGroups;page.querySelector('#ClearIgnoredGroups').onclick=()=>{ignoredGroups=[];renderIgnoredGroups();queueGroupSave()};page.querySelector('#RefreshIgnoredGroups').onclick=refreshGroups;page.querySelector('#GroupPicker').ontoggle=()=>{if(page.querySelector('#GroupPicker').open&&!groupsLoaded)refreshGroups()};page.querySelector('#GroupSearch').oninput=filterGroups;page.querySelector('#RefreshGroups').onclick=refreshGroups;page.querySelector('#SelectAllGroups').onclick=()=>{groups=normalizeSlugs(groupItems.map(item=>item.slug));renderGroups();queueGroupSave()};page.querySelector('#ClearGroups').onclick=()=>{groups=[];renderGroups();queueGroupSave()};page.querySelector('#SelectAllLibraries').onclick=()=>page.querySelectorAll('.libraryChoice').forEach(x=>x.checked=false);
  page.querySelector('#TestConnection').onclick=async()=>{const s=page.querySelector('#ConnectionStatus');s.textContent='Sprawdzanie…';try{await saveDraft();const r=await call('status');s.textContent=r.message;await refreshGroups()}catch(e){s.textContent=e.message||'Nie udało się połączyć.'}};
- form.addEventListener('submit',async e=>{e.preventDefault();clearTimeout(groupSaveTimer);const mode=Number(page.querySelector('#GroupSelection').value);if(mode===1&&!groups.length){window.alert('Wybierz co najmniej jedną grupę albo ustaw opcję „Wszystkie grupy”.');return}const rawMappings=page.querySelector('#ExternalIdMappingsJson').value.trim()||'{}';let mappings;try{mappings=JSON.parse(rawMappings)}catch(_){window.alert('Ręczne dopasowania muszą być poprawnym JSON.');return}if(!mappings||Array.isArray(mappings)||typeof mappings!=='object'||Object.values(mappings).some(value=>!validMapping(value))){window.alert('Mapowanie musi być obiektem z dodatnimi identyfikatorami AniList.');return}Dashboard.showLoadingMsg();try{const c={};c.ApiBaseUrl=page.querySelector('#ApiBaseUrl').value.trim();c.ApiKey=page.querySelector('#ApiKey').value.trim();c.EnableAutomaticSearch=page.querySelector('#EnableAutomaticSearch').checked;c.AllowJellyfinAutomaticSearch=false;c.EnableSubtitleUpdates=page.querySelector('#EnableSubtitleUpdates').checked;c.EnableDiagnosticLogging=page.querySelector('#EnableDiagnosticLogging').checked;c.ReleaseSelection=Number(page.querySelector('#ReleaseSelection').value);c.GroupSelection=mode;c.SelectedGroupSlugs=mode===1?normalizeSlugs(groups):[];c.IgnoredGroupSlugs=normalizeSlugs(ignoredGroups);c.PriorityGroupSlugs=normalizeSlugs(priorityGroups);c.SelectedLibraryPaths=Array.from(page.querySelectorAll('.libraryChoice:checked')).map(x=>x.value);c.Languages=Array.from(page.querySelector('#Languages').selectedOptions).map(x=>x.value);if(!c.Languages.length)c.Languages=['pl'];c.MaximumGroups=Number(page.querySelector('#MaximumGroups').value||0);c.MinimumRating=Number(page.querySelector('#MinimumRating').value||0);c.VerifiedOnly=page.querySelector('#VerifiedOnly').checked;c.EnableExactTitleFallback=page.querySelector('#EnableExactTitleFallback').checked;c.ExternalIdMappingsJson=JSON.stringify(mappings);c.MinimumFreeSpaceMegabytes=Number(page.querySelector('#MinimumFreeSpaceMegabytes').value||0);c.KeepPreviousSubtitleBackup=page.querySelector('#KeepPreviousSubtitleBackup').checked;c.RequestTimeoutSeconds=Number(page.querySelector('#RequestTimeoutSeconds').value||30);c.UpdateBatchSize=250;const result=await enqueueConfigurationPatch(c);Dashboard.processPluginConfigurationUpdateResult(result)}catch(e){Dashboard.hideLoadingMsg();window.alert(e.message||'Nie udało się zapisać ustawień.')}});
+ form.addEventListener('submit',async e=>{e.preventDefault();clearTimeout(groupSaveTimer);const mode=Number(page.querySelector('#GroupSelection').value);if(mode===1&&!groups.length){window.alert('Wybierz co najmniej jedną grupę albo ustaw opcję „Wszystkie grupy”.');return}const rawMappings=page.querySelector('#ExternalIdMappingsJson').value.trim()||'{}';let mappings;try{mappings=JSON.parse(rawMappings)}catch(_){window.alert('Ręczne dopasowania muszą być poprawnym JSON.');return}if(!mappings||Array.isArray(mappings)||typeof mappings!=='object'||Object.values(mappings).some(value=>!validMapping(value))){window.alert('Mapowanie musi być obiektem z dodatnimi identyfikatorami AniList.');return}Dashboard.showLoadingMsg();try{const c={};c.ApiBaseUrl=page.querySelector('#ApiBaseUrl').value.trim();c.ApiKey=page.querySelector('#ApiKey').value.trim();c.EnableAutomaticSearch=page.querySelector('#EnableAutomaticSearch').checked;c.AllowJellyfinAutomaticSearch=false;c.EnableSubtitleUpdates=page.querySelector('#EnableSubtitleUpdates').checked;c.EnableDiagnosticLogging=page.querySelector('#EnableDiagnosticLogging').checked;c.ReleaseSelection=Number(page.querySelector('#ReleaseSelection').value);c.ReleaseSource=Number(page.querySelector('#ReleaseSource').value);c.ShowKaraokeOnlyInManualSearch=page.querySelector('#ShowKaraokeOnlyInManualSearch').checked;c.RequireVideoEditionMatchForAutomaticDownloads=page.querySelector('#RequireVideoEditionMatchForAutomaticDownloads').checked;c.GroupSelection=mode;c.SelectedGroupSlugs=mode===1?normalizeSlugs(groups):[];c.IgnoredGroupSlugs=normalizeSlugs(ignoredGroups);c.PriorityGroupSlugs=normalizeSlugs(priorityGroups);c.SelectedLibraryPaths=Array.from(page.querySelectorAll('.libraryChoice:checked')).map(x=>x.value);c.Languages=Array.from(page.querySelector('#Languages').selectedOptions).map(x=>x.value);if(!c.Languages.length)c.Languages=['pl'];c.MaximumGroups=Number(page.querySelector('#MaximumGroups').value||0);c.MinimumRating=Number(page.querySelector('#MinimumRating').value||0);c.VerifiedOnly=page.querySelector('#VerifiedOnly').checked;c.EnableExactTitleFallback=page.querySelector('#EnableExactTitleFallback').checked;c.ExternalIdMappingsJson=JSON.stringify(mappings);c.MinimumFreeSpaceMegabytes=Number(page.querySelector('#MinimumFreeSpaceMegabytes').value||0);c.KeepPreviousSubtitleBackup=page.querySelector('#KeepPreviousSubtitleBackup').checked;c.RequestTimeoutSeconds=Number(page.querySelector('#RequestTimeoutSeconds').value||30);c.UpdateBatchSize=250;const result=await enqueueConfigurationPatch(c);Dashboard.processPluginConfigurationUpdateResult(result)}catch(e){Dashboard.hideLoadingMsg();window.alert(e.message||'Nie udało się zapisać ustawień.')}});
 }());</script></div></body></html>

@@ -139,6 +139,8 @@ public sealed class AzureIllusionSubtitleProvider : ISubtitleProvider
 
             var requestedLanguages = ResolveRequestedLanguages(request, configuration.Languages);
             var mediaKey = BuildMediaKey(request);
+            var useVideoMatching = !request.IsAutomated || configuration.RequireVideoEditionMatchForAutomaticDownloads;
+            var videoFilename = useVideoMatching ? VideoFilenameForApi(request.MediaPath) : null;
             var query = new SubtitleQuery(
                 match.AniListId,
                 request.ContentType == VideoContentType.Episode ? match.Season ?? request.ParentIndexNumber : null,
@@ -147,17 +149,55 @@ public sealed class AzureIllusionSubtitleProvider : ISubtitleProvider
                 groups,
                 configuration.VerifiedOnly,
                 Math.Clamp(configuration.MinimumRating, 0, 10),
-                100);
-            var result = await _apiClient.SearchSubtitlesAsync(query, cancellationToken).ConfigureAwait(false);
+                100,
+                configuration.ReleaseSource switch
+                {
+                    ReleaseSourceMode.BluRay => "BD",
+                    ReleaseSourceMode.Web => "WEB",
+                    ReleaseSourceMode.Tv => "TV",
+                    ReleaseSourceMode.Dvd => "DVD",
+                    _ => null,
+                },
+                VideoFilename: videoFilename);
+            if (request.IsAutomated && useVideoMatching &&
+                (videoFilename is null || request.ContentType == VideoContentType.Episode && query.Episode is null))
+            {
+                PluginAutomaticSearchContext.SetOutcome("videoMatchUnconfirmed");
+                return [];
+            }
+            var includeKaraoke = !request.IsAutomated && configuration.ShowKaraokeOnlyInManualSearch;
+            SubtitleSearchResult result;
+            try
+            {
+                result = await SearchEditionsAsync(query, includeKaraoke, cancellationToken).ConfigureAwait(false);
+            }
+            catch (AzureIllusionApiException error) when (videoFilename is not null &&
+                error.Code is "VIDEO_QUERY_CONFLICT" or "VIDEO_NUMBERING_UNCONFIRMED" or "VIDEO_EPISODE_REQUIRED")
+            {
+                if (request.IsAutomated)
+                {
+                    PluginAutomaticSearchContext.SetOutcome("videoMatchUnconfirmed");
+                    return [];
+                }
+                var manual = await SearchEditionsAsync(query with { VideoFilename = null }, includeKaraoke, cancellationToken).ConfigureAwait(false);
+                result = manual with { Releases = manual.Releases.Select(r => r with { VideoMatch = new("CONFLICT", 0) }).ToArray() };
+            }
+            if (request.IsAutomated && useVideoMatching)
+            {
+                result = result with { Releases = result.Releases.Where(r => r.VideoMatch?.Strength == "STRONG").ToArray() };
+                if (result.Releases.Count == 0) PluginAutomaticSearchContext.SetOutcome("videoMatchUnconfirmed");
+            }
             if (result.Releases.Count > 0 && ReleaseSelector.ExcludeGroups(result.Releases, configuration.IgnoredGroupSlugs).Count == 0)
                 PluginAutomaticSearchContext.SetOutcome("filteredGroups");
             result = result with { Releases = ReleaseSelector.ExcludeGroups(result.Releases, configuration.IgnoredGroupSlugs) };
             if (result.Releases.Count == 0
+                && videoFilename is null
                 && query.Season.HasValue
                 && query.Episode.HasValue)
             {
-                var fallback = await _apiClient.SearchSubtitlesAsync(
+                var fallback = await SearchEditionsAsync(
                     query with { Season = null },
+                    includeKaraoke,
                     cancellationToken).ConfigureAwait(false);
                 fallback = fallback with { Releases = ReleaseSelector.ExcludeGroups(fallback.Releases, configuration.IgnoredGroupSlugs) };
                 if (CanUseSeasonFallback(fallback.Releases))
@@ -171,9 +211,9 @@ public sealed class AzureIllusionSubtitleProvider : ISubtitleProvider
                 }
             }
 
-            var prioritizedReleases = ReleaseSelector.ApplyGroupPriority(result.Releases, configuration.PriorityGroupSlugs);
+            var prioritizedReleases = OrderVideoEditions(ReleaseSelector.ApplyGroupPriority(result.Releases, configuration.PriorityGroupSlugs));
             var releases = ReleaseSelector.LimitGroups(prioritizedReleases, Math.Max(configuration.MaximumGroups, 0));
-            if (configuration.ReleaseSelection == ReleaseSelectionMode.BestOnly)
+            if (request.IsAutomated && configuration.ReleaseSelection == ReleaseSelectionMode.BestOnly)
             {
                 releases = releases.Take(1).ToArray();
             }
@@ -216,8 +256,8 @@ public sealed class AzureIllusionSubtitleProvider : ISubtitleProvider
                     ThreeLetterISOLanguageName = ToThreeLetterIso(language),
                     Name = BuildDisplayName(release),
                     Format = release.Format.ToLowerInvariant(),
-                    Author = release.Group?.Name ?? "AzureIllusion",
-                    Comment = BuildComment(release),
+                    Author = string.IsNullOrWhiteSpace(release.Translator) ? "Autor nieustalony" : release.Translator.Trim(),
+                    Comment = BuildComment(release, !request.IsAutomated),
                     DateCreated = release.PublishedAt.UtcDateTime,
                     CommunityRating = (float)release.Rating.Average,
                     DownloadCount = release.Downloads,
@@ -470,13 +510,63 @@ public sealed class AzureIllusionSubtitleProvider : ISubtitleProvider
         return (string.IsNullOrWhiteSpace(safeGroup) ? $"{iso}.Inne" : $"{iso}.{safeGroup}") + suffix;
     }
 
-    private static string BuildDisplayName(SubtitleRelease release)
+    private async Task<SubtitleSearchResult> SearchEditionsAsync(SubtitleQuery query, bool includeKaraoke, CancellationToken token)
     {
-        var group = release.Group?.Name ?? "AzureIllusion";
-        return $"[{release.Language.ToUpperInvariant()}] {group} - {release.Filename}";
+        var standard = await _apiClient.SearchSubtitlesAsync(query, token).ConfigureAwait(false);
+        IReadOnlyList<SubtitleRelease> karaoke = [];
+        if (includeKaraoke)
+        {
+            try
+            {
+                var extra = await _apiClient.SearchSubtitlesAsync(query with { Karaoke = "KARAOKE_ONLY" }, token).ConfigureAwait(false);
+                karaoke = extra.Releases.Concat(extra.Alternatives ?? []).ToArray();
+            }
+            catch (Exception exception) when (!token.IsCancellationRequested && exception is AzureIllusionApiException or HttpRequestException or TaskCanceledException)
+            {
+                _logger.LogDebug("AzureIllusion karaoke results unavailable; keeping standard results.");
+            }
+        }
+        return standard with { Releases = FilterEditions(standard.Releases.Concat(standard.Alternatives ?? []), karaoke, query.SourceFamily) };
     }
 
-    private static string BuildComment(SubtitleRelease release)
+    internal static string? VideoFilenameForApi(string? mediaPath)
+    {
+        if (string.IsNullOrWhiteSpace(mediaPath) || mediaPath.Contains("://", StringComparison.Ordinal)) return null;
+        var name = mediaPath.Replace('\\', '/').Split('/')[^1].Trim();
+        return name.Length is > 0 and <= 255 && !name.Any(ch => char.IsControl(ch) || ch is '?' or '#' or ':')
+            ? name : null;
+    }
+
+    internal static IReadOnlyList<SubtitleRelease> OrderVideoEditions(IEnumerable<SubtitleRelease> releases)
+        => releases.OrderBy(x => x.VideoMatch?.Strength switch { "STRONG" => 0, "HINT" => 1, "CONFLICT" => 3, _ => 2 })
+            .ThenByDescending(x => x.VideoMatch?.Strength == "HINT" ? x.VideoMatch.Score : 0).ToArray();
+
+    internal static IReadOnlyList<SubtitleRelease> FilterEditions(IEnumerable<SubtitleRelease> standard, IEnumerable<SubtitleRelease> karaoke, string? family)
+        => standard.Where(x => x.EditionFeatures?.Karaoke != "KARAOKE_ONLY")
+            .Concat(karaoke.Where(x => x.EditionFeatures?.Karaoke == "KARAOKE_ONLY"))
+            .Where(x => family is null || x.ReleaseVariants?.Any(v => v.SourceFamily == family) == true)
+            .DistinctBy(x => x.Id, StringComparer.Ordinal).ToArray();
+
+    internal static string BuildDisplayName(SubtitleRelease release)
+    {
+        var group = release.Group?.Name ?? "AzureIllusion";
+        var families = (release.ReleaseVariants ?? []).Select(x => x.SourceFamily)
+            .Where(x => x is "BD" or "WEB" or "TV" or "DVD").Distinct(StringComparer.Ordinal);
+        var tags = families.ToList();
+        tags.AddRange((release.ReleaseVariants ?? []).Select(x => x.Resolution?.ToLowerInvariant())
+            .Where(x => x is "480p" or "576p" or "720p" or "1080p" or "1440p" or "2160p")
+            .Distinct(StringComparer.Ordinal).Take(3));
+        if (release.EditionFeatures?.Karaoke == "KARAOKE_ONLY") tags.Add("tylko karaoke");
+        if (release.EditionFeatures?.Karaoke == "WITH_DIALOGUE") tags.Add("dialogi + karaoke");
+        if (release.EditionFeatures?.ContentScope == "SIGNS_ONLY") tags.Add("tylko znaki");
+        if (release.EditionFeatures?.Revisions is { Count: > 0 } revisions) tags.AddRange(revisions.Take(2));
+        if (release.Group?.Progress is [ { TotalEpisodes: > 0 } progress ])
+            tags.Add($"{progress.TranslatedEpisodes}/{progress.TotalEpisodes}");
+        var edition = tags.Count == 0 ? "" : $" · {string.Join(" / ", tags)}";
+        return $"[{release.Language.ToUpperInvariant()}] {group}{edition} - {release.Filename}";
+    }
+
+    internal static string BuildComment(SubtitleRelease release, bool manual)
     {
         var flags = new List<string>();
         if (release.IsVerified)
@@ -491,6 +581,19 @@ public sealed class AzureIllusionSubtitleProvider : ISubtitleProvider
 
         flags.Add($"ocena {release.Rating.Average:0.0}/10");
         flags.Add($"wersja {release.Version}");
+        if (release.ReleaseVariants?.Select(v => v.VideoReleaseGroup).FirstOrDefault(name => !string.IsNullOrWhiteSpace(name)) is { } videoGroup)
+            flags.Add($"do wydania {videoGroup}");
+        if (release.EpisodeNumbers is { Count: > 1 } episodes) flags.Add($"odcinki: {string.Join(", ", episodes)}");
+        var matchStatus = release.VideoMatch?.Strength switch
+        {
+            "STRONG" => "mocne dopasowanie po metadanych; czas niezweryfikowany",
+            "HINT" => "częściowa zgodność metadanych; czas niezweryfikowany",
+            "CONFLICT" => "sprzeczne metadane; wybór tylko ręczny",
+            _ => null,
+        };
+        if (matchStatus is not null) flags.Add(matchStatus);
+        if (manual && (release.Format.Equals("ASS", StringComparison.OrdinalIgnoreCase) || release.Format.Equals("SSA", StringComparison.OrdinalIgnoreCase)))
+            flags.Add($"ID wydania do sprawdzenia czcionek: {release.Id}");
         return string.Join(" | ", flags);
     }
 

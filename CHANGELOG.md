@@ -2,6 +2,51 @@
 
 Opisy odnoszą się do zmian w danym wydaniu. Zachowanie starszych wersji może różnić się od obecnego.
 
+## 0.7.11 — kopia ASS z lokalnej ścieżki
+
+Panel rozpoznaje oryginalne napisy ASS pobrane przez wtyczkę po wskazaniu filmu lub odcinka. Kopia korzysta ze sprawdzonego pliku lokalnego i otrzymuje nazwę dopasowaną do pliku wideo. Nic nie jest nadpisywane ani automatycznie dopisywane do biblioteki.
+
+## 0.7.10 — uzupełnianie brakujących czcionek MKV
+
+Jellyfin Web sprawdza konkretne rodziny, grubość i kursywę dostępnych załączników. Do renderera trafiają tylko zatwierdzone brakujące odmiany; jeśli załączników nie można pewnie rozpoznać, odtwarzacz zachowuje dotychczasowe zachowanie.
+
+## 0.7.9 — lokalny magazyn czcionek
+
+Zatwierdzone czcionki ASS są współdzielone przez klienta Web i ręczne przygotowanie kopii. Domyślny limit to 256 MiB lub 512 plików. Zatwierdzenie i zgodność wydania nadal są weryfikowane przed użyciem, a pliki napisów pozostają bez zmian.
+
+## 0.7.8 — uwierzytelnianie Jellyfin 12.1
+
+Panel wtyczki oraz opcjonalny odtwarzacz Web używają aktualnego nagłówka autoryzacji Jellyfin zamiast odrzuconego nagłówka historycznego.
+Przy analizie synchronizacji numer ścieżki Jellyfin jest tłumaczony na indeks strumienia pliku, tak aby dodatkowe pliki napisów nie przesuwały odwołania do ścieżki wbudowanej.
+
+## 0.7.7 — lokalny pilotaż odtwarzania na żywo
+
+Opcjonalny [klient Jellyfin Web](web-live/README.md) może stosować przesunięcie tylko w sesji odtwarzacza i przekazywać zatwierdzone czcionki do renderera ASS w pamięci. Zwykła instalacja wtyczki serwerowej nie zmienia odtwarzacza. Automatyka stosuje tylko mocny wynik z jednej wbudowanej ścieżki tekstowej, po sprawdzeniu niezmienionej sumy pobranych napisów. Obie funkcje domyślnie wyłączone.
+
+## 0.7.6 — lokalny pilotaż porównania ze ścieżkami wideo
+
+Wewnętrzne napisy tekstowe z tego samego pliku mogą służyć jako odniesienie. Najpierw porównywane są dialogi, a gdy nie można ich zestawić (np. inny język), trzy fragmenty układu czasów. Zgodność samego układu oznacza wyłącznie sugestię. Ścieżki obrazkowe (PGS/VobSub) nie są używane.
+
+Panel porównuje napisy z trzema fragmentami wybranej, wewnętrznej ścieżki audio w lokalnym wideo Jellyfin. Używa FFmpeg już skonfigurowanego w Jellyfin oraz porównania aktywności dźwięku — nie rozpoznaje słów i nie potwierdza synchronizacji. Zgodne, jednoznaczne wyniki mogą dać sugestię do ręcznego podglądu; nie zmienia to oryginału, nie modyfikuje audio, nie stosuje automatycznych korekt tempa i nie wysyła plików do AzureIllusion.
+
+## 0.7.5 — lokalny pilotaż korekty czasu
+
+Panel administratora pozwala ręcznie przesunąć napisy ASS/SRT w UTF-8 o maksymalnie ±120 sekund, obejrzeć podgląd trzech fragmentów i pobrać osobną kopię. W przypadku wskazania zgodnego pliku referencyjnego wtyczka może zaproponować przesunięcie, wykryć możliwy dryf albo zatrzymać się przy niejednoznacznym wyniku. Nie podmienia plików, nie wysyła ich do AzureIllusion i nie uruchamia zadań automatycznych. W pliku ASS stała korekta nie ingeruje w załączone czcionki, formatowania ani czas animacji wewnątrz kwestii.
+
+## 0.7.4 — lokalny pilotaż czcionek
+
+Administrator może pobrać osobną kopię UTF-8 ASS z wybranymi, dobrze dopasowanymi fontami TTF/OTF. Wymaga ręcznej zgody na osadzanie, pełnego raportu API i sprawdzenia sum plików oraz ustawień osadzania OpenType. Bez automatycznej instalacji fontów i bez modyfikacji biblioteki lub napisów źródłowych. W pilotażu wstawiamy całe zatwierdzone fonty; subsetting i zgodność odtwarzaczy wymagają dodatkowych testów.
+
+## 0.7.3 — kandydat (lokalny)
+
+- Ręczne wyniki porządkuje AzureIllusion na podstawie samej nazwy wideo. Częściowa zgodność i konflikt mają osobne etykiety, żadna nie potwierdza czasu.
+- Opcjonalny tryb ścisły automatu pobiera tylko mocno dopasowane wydania. Domyślnie jest wyłączony, aby nie zmieniać zakresu istniejących zadań.
+- Autor, grupa tłumaczeniowa i wydanie wideo są pokazywane oddzielnie. W wynikach widać też potwierdzony zakres treści i aktualny postęp, gdy jest dostępny.
+
+- Filtr źródła wideo: BD, WEB, TV, DVD lub wszystkie. Etykieta pokazuje również rozpoznane rozdzielczości; to nie jest potwierdzenie synchronizacji.
+- Ręczne wyszukiwanie pokazuje dostępne wersje niezależnie od limitu „jedna wersja” dla automatu. Wydania zawierające tylko karaoke można dołączyć ręcznie w ustawieniach.
+- W ustawieniach wtyczki można sprawdzić używane czcionki ASS/SSA po ID wydania z komentarza wyniku. Podgląd pokazuje pasujące pliki i niepewne dopasowania, ale nie pobiera ani nie instaluje czcionek.
+
 ## 0.7.2.2 - kandydat, 2026-10-26
 
 Lista napisów w Jellyfin pokazuje czytelną nazwę grupy zamiast technicznej końcówki `.pna-…`. Wtyczka poprawia metadane swoich ścieżek po uruchomieniu i po odświeżeniu filmu lub odcinka. Nie zmienia nazw ani zawartości plików, nie zeruje historii i nie pobiera napisów ponownie. Ręcznie nadane tytuły oraz napisy spoza rejestru wtyczki pozostają bez zmian.

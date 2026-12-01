@@ -50,6 +50,54 @@ public sealed class MaintenanceRegressionTests
     private static HttpResponseMessage JsonResponse(object value)
         => new(System.Net.HttpStatusCode.OK) { Content = new StringContent(JsonSerializer.Serialize(value, new JsonSerializerOptions(JsonSerializerDefaults.Web))) };
 
+    [Fact]
+    public async Task Editions_UsePublicApiFiltersAndReadOptionalMetadata()
+    {
+        var client = TestClient(new StubHandler(request =>
+        {
+            Assert.Contains("source_family=BD", request.RequestUri!.Query);
+            Assert.Contains("karaoke=KARAOKE_ONLY", request.RequestUri.Query);
+            Assert.Contains("video_filename=%5BJudas%5D%20Show%20-%2001.mkv", request.RequestUri.Query);
+            return Task.FromResult(JsonResponse(new
+            {
+                ok = true,
+                data = new { anime = new { id = "anime" }, releases = new[] { new { id = "karaoke", video_match = new { strength = "STRONG", score = 100 }, release_variants = new[] { new { source_family = "BD", resolution = "1080p" } }, edition_features = new { karaoke = "KARAOKE_ONLY" } } },
+                    alternatives = new[] { new { id = "other", video_match = new { strength = "CONFLICT", score = 0 } } } }
+            }));
+        }));
+        var result = await client.SearchSubtitlesAsync(new("123", 1, 2, ["pl"], [], false, 0, 100, "BD", "KARAOKE_ONLY", "[Judas] Show - 01.mkv"), CancellationToken.None);
+        var release = Assert.Single(result.Releases);
+        Assert.Equal("BD", Assert.Single(release.ReleaseVariants!).SourceFamily);
+        Assert.Equal("KARAOKE_ONLY", release.EditionFeatures!.Karaoke);
+        Assert.Equal("STRONG", release.VideoMatch!.Strength);
+        Assert.Equal("CONFLICT", Assert.Single(result.Alternatives!).VideoMatch!.Strength);
+    }
+
+    [Fact]
+    public async Task Fonts_AreReadByReleaseIdAndReturnSuggestionWithoutDownloading()
+    {
+        var calls = 0;
+        var client = TestClient(new StubHandler(request =>
+        {
+            calls++;
+            Assert.Equal(HttpMethod.Get, request.Method);
+            Assert.Equal("/api/public/v1/subtitles/release-1/fonts", request.RequestUri!.AbsolutePath);
+            return Task.FromResult(JsonResponse(new
+            {
+                ok = true,
+                data = new { releaseId = "release-1", applicable = true, complete = false, requirements = new[] { new { family = "Example Family", weight = 700, italic = true, status = "STYLE_MISMATCH", suggestedFont = new { fileName = "example.ttf", source = "LIBRARY", requiresConfirmation = true } } } }
+            }));
+        }));
+        await Assert.ThrowsAsync<ArgumentException>(() => client.GetSubtitleFontsAsync("../bad", CancellationToken.None));
+        var report = await client.GetSubtitleFontsAsync("release-1", CancellationToken.None);
+        var requirement = Assert.Single(report.Requirements);
+        Assert.Equal(1, calls);
+        Assert.False(report.Complete);
+        Assert.True(requirement.Italic);
+        Assert.True(requirement.SuggestedFont!.RequiresConfirmation);
+        Assert.Equal("Example Family", requirement.Family);
+    }
+
     private static AzureIllusionApiClient TestClient(HttpMessageHandler handler)
         => new(new HttpClient(handler), new ApiRequestGate(TimeProvider.System, TimeSpan.Zero), null!,
             NullLogger<AzureIllusionApiClient>.Instance, new Configuration.PluginConfiguration { ApiKey = "azai_test_fixture_only" });
